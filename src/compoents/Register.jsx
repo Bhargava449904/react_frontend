@@ -1,78 +1,66 @@
-import { useState } from "react";
-import axios from "axios";
-import { useNavigate } from "react-router-dom";
+import React, { useState } from "react";
 
-export default function Register() {
-      const navigate = useNavigate();
-
+function Register({ onSwitchToLogin }) {
   const [username, setUsername] = useState("");
-  const [password, setPassword] = useState("");
-  const [mobile, setMobile] = useState("");
   const [email, setEmail] = useState("");
-  const [message, setMessage] = useState("");
+  const [password, setPassword] = useState("");
 
-  const handleSubmit = async (e) => {
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const handleRegister = async (e) => {
     e.preventDefault();
-
-    const formData = new FormData();
-    formData.append("username", username);
-    formData.append("password", password);
-    formData.append("mobile", mobile);
-    formData.append("email", email);
+    setError("");
+    setSuccess("");
 
     try {
-      const res = await axios.post(
-        "https://project-2pe1.onrender.com/authentication/register/",
-        formData,
+      // ✅ FormData instead of JSON
+      const formData = new FormData();
+      formData.append("username", username);
+      formData.append("email", email);
+      formData.append("password", password);
+
+      const response = await fetch(
+        "https://issue-portal-b46v.onrender.com/register/",
         {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
+          method: "POST",
+          body: formData,          // ✅ important
+          credentials: "include",  // safe for future cookies
         }
       );
 
-      setMessage("User registered successfully!");
-      console.log(res.data);
-      
-      setTimeout(() => {
-        navigate("/login");
-      }, 1000);
+      const data = await response.json();
 
-    } catch (error) {
-      console.error("Registration error:", error);
-      setMessage("Registration failed! Check console.");
+      if (!response.ok) {
+        setError(data.error || "Registration failed");
+        return;
+      }
+
+      setSuccess("Account created successfully");
+      setUsername("");
+      setEmail("");
+      setPassword("");
+
+    } catch (err) {
+      setError("Server not responding");
     }
   };
 
   return (
-    <div style={{ width: "400px", margin: "auto" }}>
-      <h2>Register</h2>
+    <div className="modal-box">
+      <h2>Create Account</h2>
 
-      <form onSubmit={handleSubmit}>
-        
-        <input 
+      {error && <p style={{ color: "red" }}>{error}</p>}
+      {success && <p style={{ color: "green" }}>{success}</p>}
+
+      <form onSubmit={handleRegister}>
+        <input
           type="text"
           placeholder="Username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           required
-        /><br /><br />
-
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        /><br /><br />
-
-        <input
-          type="text"
-          placeholder="Mobile"
-          value={mobile}
-          onChange={(e) => setMobile(e.target.value)}
-          required
-        /><br /><br />
+        />
 
         <input
           type="email"
@@ -80,12 +68,32 @@ export default function Register() {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
-        /><br /><br />
+        />
 
-        <button type="submit">Register</button>
+        <input
+          type="password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+
+        <button className="register-btn" type="submit">
+          Create Account
+        </button>
       </form>
 
-      <p>{message}</p>
+      <p>
+        Already have an account?
+        <span
+          style={{ cursor: "pointer", marginLeft: "5px" }}
+          onClick={onSwitchToLogin}
+        >
+          Login
+        </span>
+      </p>
     </div>
   );
 }
+
+export default Register;
